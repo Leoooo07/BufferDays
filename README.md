@@ -10,6 +10,8 @@
 2. At a seven-day delay, the client invoice arrives on 11 July. The reserve first breaks on 7 July. The lowest balance is **−₹200** on 9 July, so the gap to the reserve is **₹4,200**.
 3. Set **Income delay** to two days. The invoice arrives on 6 July, before the loan instalment. At three days, both fall on 7 July and the bill clears first. Use **Explore a day** to see the movements.
 
+If clients pay in instalments, use [DueLens](https://github.com/Leoooo07/DueLens) to list the balances still open. Import only those balances so you do not count money already received. [Explore all five finance tools](https://github.com/Leoooo07).
+
 ## Build a plan
 
 Choose **Start fresh**. Enter the balance immediately before the first day, a non-negative reserve and a 14, 30, 60 or 90 day forecast. Choose **Apply settings**. Add income and bills individually with **Add entry** or import a CSV. Mark only uncertain income as flexible.
