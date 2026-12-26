@@ -1,0 +1,118 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const html = fs.readFileSync(path.join(__dirname, 'BufferDays.html'),'utf8');
+const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(x=>x[1]);
+const lib = vm.runInNewContext(scripts[0]+'\nengine');
+const {analyse, sample, importCSV, encodeCSV, fields, when, iso} = lib;
+const example = () => structuredClone(sample);
+
+test('standalone scripts compile, controls exist and remote requests are disabled',()=>{
+  assert.equal(scripts.length,2);
+  new vm.Script(scripts.join('\n'));
+  const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(ids).size,ids.length);
+  for (const m of scripts[1].matchAll(/\$\('([\w]+)'\)/g)) assert.ok(ids.includes(m[1])||m[1]==='catchup',m[1]);
+  assert.match(html,/connect-src 'none'/);
+  assert.doesNotMatch(html,/\bfetch\(|innerHTML|localStorage|<script src=/i);
+});
+test('example CSV round trip including UTF-8 marker',()=>{
+  const csv=encodeCSV([fields,...sample.entries.map(r=>fields.map(k=>r[k]))]);
+  assert.equal(JSON.stringify(importCSV(csv)),JSON.stringify(sample.entries));
+});
+test('real calendar days and alternate date format',()=>{
+  assert.equal(iso(when('29/02/2024')),'2024-02-29');
+  for(const d of ['29/02/2025','2026-02-30','2026-13-01','11-03-2024','']) assert.throws(()=>when(d));
+});
+test('malformed CSV is rejected and user text is escaped for spreadsheet export',()=>{
+  for (const t of ['wrong,headers\na,b',fields.join(',')+'\n"bad',fields.join(',')+'\nabc',fields.join(',')+',date\nabc']) assert.throws(()=>importCSV(t));
+  assert.match(encodeCSV([[' =2+3','@sum']]),/"' =2\+3","'@sum"/);
+});
+test('reject invalid, negative and fractional paise amounts',()=>{
+  for(const a of ['1.001','-1','0','1e3','1,00','1000000000.01']) {
+    const p=example();p.entries[0].amount=a;assert.throws(()=>analyse(p));
+  }
+});
+test('reject oversized or unsafe input',()=>{
+  const p=example();p.entries=Array(2001).fill(p.entries[0]);
+  assert.throws(()=>analyse(p),/2,000/);
+  assert.throws(()=>importCSV('A'.repeat(5000001)),/5 MB/);
+});
+test('late client payment moves the low below reserve and shows the first breach',()=>{
+  const {base,stress,safe}=analyse(example());
+  assert.equal(base.gap,0);
+  assert.equal(stress.gap,420000);
+  assert.equal(stress.low,-20000);
+  assert.equal(stress.days[stress.first].date,'2026-07-07');
+  assert.equal(stress.days[stress.lowDay].date,'2026-07-09');
+  assert.equal(stress.below,5);
+  assert.equal(safe,2);
+});
+test('salary on the same date as rent cannot cover the earlier outflow',()=>{
+  const p=example();p.entries=p.entries.slice(0,2);
+  p.entries[1].date=p.entries[0].date;p.delay=0;p.opening='8500';
+  const {stress,safe}=analyse(p);
+  assert.equal(stress.days[1].trough,-150000);
+  assert.equal(stress.days[1].close,1450000);
+  assert.equal(safe,-1);
+});
+test('month-end anchoring handles leap years without drifting in March',()=>{
+  const series=lib.dates(when('2024-01-31'),'monthly',when('2024-02-01'),when('2024-04-30'));
+  assert.deepEqual(Array.from(series,iso),['2024-02-29','2024-03-31','2024-04-30']);
+});
+test('first date, weekly cadence and end date are inclusive',()=>{
+  const d=when('2024-02-29');
+  assert.deepEqual(Array.from(lib.dates(d-14,'weekly',d,d+14)),[d,d+7,d+14]);
+  assert.equal(lib.dates(d-1,'once',d,d+30).length,0);
+});
+test('only flexible receipts can leave the horizon',()=>{
+  const p=example();p.delay=30;
+  const r=analyse(p);
+  assert.equal(r.stress.deferred,1600000);
+  assert.equal(r.stress.days[15].income,700000);
+  assert.equal(r.stress.days.at(-1).close,r.base.days.at(-1).close-1600000);
+});
+test('cash identity holds for each day across every delay',()=>{
+  const p=example();
+  for(let k=0;k<=30;k++){
+    p.delay=k;
+    const r=analyse(p);
+    let last=r.opening;
+    for (const d of r.stress.days) {
+      assert.equal(d.trough,last-d.out);
+      assert.equal(d.close,d.trough+d.income);
+      last=d.close;
+    }
+    assert.equal(r.stress.gap===0,k<=r.safe);
+  }
+});
+test('negative opening, reserve equality and exact paise',()=>{
+  const p=example();p.entries=[];p.reserve='0';p.opening='-0.01';
+  assert.equal(analyse(p).base.gap,1);
+  p.opening='0';
+  assert.equal(analyse(p).base.gap,0);
+  assert.equal(analyse(p).movable,false);
+});
+test('mixed headers, Indian amounts and quoted labels survive import',()=>{
+  const p=example();
+  p.entries=importCSV('flow,label,amount,date,flexible,repeat\nout,"Rent, desk","1,20,000.05",01/07/2026,no,monthly');
+  assert.equal(analyse(p).base.days[0].out,12000005);
+  assert.equal(lib.daily(p).trim().split('\n').length,31);
+});
+test('reject impossible delay, forecast or movable expense',()=>{
+  for(const v of [{delay:31},{delay:0.5},{horizon:15},{reserve:'-5'}]) assert.throws(()=>analyse({...sample,...v}));
+  const p=example();p.entries[0].flexible='yes';assert.throws(()=>analyse(p),/Only income/);
+});
+test('DueLens detail import requires an explicit catch-up date and rejects repeated invoices',()=>{
+  const p=example(),csv="﻿\"as_of\",\"id\",\"customer\",\"due\",\"open_inr\",\"days_overdue\",\"bucket\"\n\"2026-06-30\",\"IN-218\",\"Sandstone\",\"2026-03-02\",11700,120,\"91+ days\"\n\"2026-06-30\",\"IN-217\",\"North Kite\",\"2026-04-03\",18300,88,\"61–90 days\"\n\"2026-06-30\",\"IN-220\",\"North Kite\",\"2026-05-13\",5600,48,\"31–60 days\"\n\"2026-06-30\",\"IN-216\",\"North Kite\",\"2026-06-12\",24200,18,\"16–30 days\"\n\"2026-06-30\",\"IN-215\",\"Sea Glass\",\"2026-06-22\",7250.4,8,\"1–15 days\"\n\"2026-06-30\",\"IN-222\",\"Lotus Works\",\"2026-06-26\",2450,4,\"1–15 days\"\n\"2026-06-30\",\"IN-219\",\"Sea Glass\",\"2026-07-02\",8420,0,\"Current\"\n\"2026-06-30\",\"IN-221\",\"Lotus Works\",\"2026-06-30\",4500,0,\"Current\"\n";
+  assert.throws(()=>lib.fromDueLens(csv,p),/collection date/);
+  const add=lib.fromDueLens(csv,p,'2026-07-03');
+  assert.equal(add.length,8);
+  assert.equal(add.filter(r=>r.date==='2026-07-03').length,7);
+  p.entries.push(...add);
+  assert.equal(analyse(p).base.days[2].income,7400040);
+  assert.throws(()=>lib.fromDueLens(csv,p,'2026-07-03'),/already/);
+});

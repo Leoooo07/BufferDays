@@ -1,0 +1,46 @@
+# BufferDays
+
+**How many days can an incoming payment slip before a bill eats into your reserve?** Compare on-time and delayed receipts day by day. The tool checks every delay from 0 to 30 days and shows the first day below your chosen floor.
+
+[**Download BufferDays.html**](https://github.com/Leoooo07/BufferDays/releases/download/v0.1.0/BufferDays.html) · [Release notes](https://github.com/Leoooo07/BufferDays/releases/tag/v0.1.0) · [Source ZIP](https://github.com/Leoooo07/BufferDays/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/BufferDays/issues/new?template=feedback.yml)
+
+## Try the example
+
+1. Open the downloaded HTML file in a desktop browser. The sample starts on 1 July 2026 with ₹18,000 and a ₹4,000 reserve.
+2. At a seven-day delay, the client invoice arrives on 11 July. The reserve first breaks on 7 July. The lowest balance is **−₹200** on 9 July, so the gap to the reserve is **₹4,200**.
+3. Set **Income delay** to two days. The invoice arrives on 6 July, before the loan instalment. At three days, both fall on 7 July and the bill clears first. Use **Explore a day** to see the movements.
+
+## Build a plan
+
+Choose **Start fresh**. Enter the balance immediately before the first day, a non-negative reserve and a 14, 30, 60 or 90 day forecast. Choose **Apply settings**. Add income and bills individually with **Add entry** or import a CSV. Mark only uncertain income as flexible.
+
+```csv
+date,label,flow,amount,repeat,flexible
+2026-07-02,Home rent,out,10000,monthly,no
+04/07/2026,Client invoice,in,16000,once,yes
+2026-07-05,Weekly supplies,out,1500,weekly,no
+```
+
+- Use `in` or `out`, `once`, `weekly` or `monthly`, and `yes` or `no`. Outgoings must be fixed. Use the first scheduled date, even when a recurring series started earlier.
+- Recurrences preserve their original day. A 31 January series falls on the last day of February and returns to 31 March. The model uses calendar days without holiday shifts.
+- Every flexible receipt in the window moves by the same delay. Receipts delayed past the last day are shown as deferred. Include older receipts in the opening balance only if received. Add any still outstanding with a realistic future date.
+- The daily low equals the previous close less that day’s outgoings. The closing balance then includes receipts. The reserve gap is the amount needed to bring the lowest point back to the floor, never below zero. A zero gap does not cover omitted spending or events beyond the window.
+- **Export daily CSV** includes the planned close, total income in the delayed scenario, bills, low, close and reserve gap for every day. The delay limit covers only the selected period and the 30 tested days of delay.
+
+## Bring receivables from DueLens
+
+In [DueLens](https://github.com/Leoooo07/DueLens), export the **Invoices** view. Filter out balances already collected. In BufferDays, start a plan on or after the snapshot date. Choose **Import → DueLens · append invoices**. Specify a possible collection date for invoices due before the plan starts.
+
+Each row becomes one flexible receipt. The collection date is an assumption. Stress-test several dates. Avoid reimporting the same invoices. Duplicate IDs within a file and repeated invoice labels in the plan are rejected, but a renamed or manually entered duplicate can still count twice.
+
+## Files and privacy
+
+The app works offline without an account, installation or bank connection. Choose **Save plan** for a local JSON copy. Use **Import** to restore it. A standard BufferDays CSV replaces entries and keeps the current settings. Close or reload the tab to discard unsaved changes. Local files are unencrypted. Keep exports and financial data private.
+
+Use a UTF-8 comma-separated file with headers, up to 5 MB and 2,000 total entries. Use YYYY-MM-DD or DD/MM/YYYY dates and positive INR amounts up to ₹100 crore with at most two decimals. Quote amounts with commas. Use single-line names up to 120 characters. Calculations use integer paise. Check results against your source records.
+
+## Development
+
+Run `node --test test.cjs` with Node.js 24 or newer in the extracted folder. There are no packages to install. [Contribution guide](./CONTRIBUTING.md) · [MIT license](./LICENSE)
+
+The CSV, INR and calendar helpers are adapted from [StatementCheck](https://github.com/Leoooo07/StatementCheck). Development and testing included AI assistance. All examples are fictional.
