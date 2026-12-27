@@ -116,3 +116,36 @@ test('DueLens detail import requires an explicit catch-up date and rejects repea
   assert.equal(analyse(p).base.days[2].income,7400040);
   assert.throws(()=>lib.fromDueLens(csv,p,'2026-07-03'),/already/);
 });
+
+const invoices = (...rows) => encodeCSV([['as_of','id','customer','due','open_inr'],
+  ...rows.map(([id,name,amount])=>['2026-06-30',id,name,'2026-07-03',amount])]);
+
+test('a renamed customer and lower open balance cannot duplicate a saved receipt',()=>{
+  const p={...example(),entries:[],opening:'0'};
+  const initial=invoices(['IN-216','North Kite',24200]).replace('2026-06-30','2026-06-29');
+  p.entries=lib.fromDueLens(initial,p);
+  const restored=JSON.parse(JSON.stringify(p));
+  const next=invoices(['IN-217','North Kite',5600],['in-216','North Kite Studio',14200]);
+  assert.throws(()=>lib.fromDueLens(next,restored),/Row 2 .*in-216.*already.*Edit/);
+  assert.equal(JSON.stringify(restored),JSON.stringify(p));
+  assert.equal(analyse(restored).base.days.at(-1).close,2420000);
+});
+
+test('match whole invoice IDs with the same whitespace and Unicode rules as DueLens',()=>{
+  const p=example();
+  p.entries=lib.fromDueLens(invoices(['É  12','Studio · East',50]),p);
+  assert.throws(()=>lib.fromDueLens(invoices(['e\u0301 12','Studio',30]),p),/already/);
+  const distinct=invoices(['É 120','Studio · East',50],['É 1','Studio · East',50]);
+  assert.equal(lib.fromDueLens(distinct,p).length,2);
+  assert.throws(()=>lib.fromDueLens(invoices(['X','A',1],['x','B',2]),p),/Duplicate invoice ID/);
+});
+
+test('check income labels even when IDs contain a separator, without matching unrelated bills',()=>{
+  const p=example();
+  p.entries=lib.fromDueLens(invoices(['A · 01','Studio',120]),p);
+  assert.throws(()=>lib.fromDueLens(invoices(['A · 01','New name',100]),p),/already/);
+  p.entries[0].flow='out';
+  p.entries[0].flexible='no';
+  assert.equal(lib.fromDueLens(invoices(['A · 01','New name',100]),p).length,1);
+  assert.throws(()=>lib.fromDueLens(invoices(['A · 01','Studio',120]),p),/label is already/);
+});

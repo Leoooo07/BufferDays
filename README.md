@@ -2,7 +2,7 @@
 
 **How many days can an incoming payment slip before a bill eats into your reserve?** Compare on-time and delayed receipts day by day. The tool checks every delay from 0 to 30 days and shows the first day below your chosen floor.
 
-[**Download BufferDays.html**](https://github.com/Leoooo07/BufferDays/releases/download/v0.1.0/BufferDays.html) · [Release notes](https://github.com/Leoooo07/BufferDays/releases/tag/v0.1.0) · [Source ZIP](https://github.com/Leoooo07/BufferDays/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/BufferDays/issues/new?template=feedback.yml)
+[**Download BufferDays.html**](https://github.com/Leoooo07/BufferDays/releases/latest/download/BufferDays.html) · [Release notes](https://github.com/Leoooo07/BufferDays/releases/latest) · [Source ZIP](https://github.com/Leoooo07/BufferDays/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/BufferDays/issues/new?template=feedback.yml)
 
 ## Try the example
 
@@ -33,7 +33,11 @@ date,label,flow,amount,repeat,flexible
 
 In [DueLens](https://github.com/Leoooo07/DueLens), export the **Invoices** view. Filter out balances already collected. In BufferDays, start a plan on or after the snapshot date. Choose **Import → DueLens · append invoices**. Specify a possible collection date for invoices due before the plan starts.
 
-Each row becomes one flexible receipt. The collection date is an assumption. Stress-test several dates. Avoid reimporting the same invoices. Duplicate IDs within a file and repeated invoice labels in the plan are rejected, but a renamed or manually entered duplicate can still count twice.
+Each row becomes one flexible receipt. The collection date is an assumption. Stress-test several dates.
+
+**Updating an invoice?** Suppose `IN-216 · North Kite` is already in your plan for ₹24,200. A later export shows ₹14,200 under North Kite Studio. BufferDays stops the entire import and keeps ₹24,200 in the plan. Use **Edit** to change the existing receipt to ₹14,200, then import only the new invoices.
+
+Keep the `ID · Customer` format on income entries. BufferDays checks each ID against those labels, ignoring case and repeated spaces. It also rejects duplicate IDs within a file and exact label matches in the plan. If a label contains several spaced middle dots, each prefix is treated as a possible ID. Review manual receipts separately if you changed the ID or removed the separator.
 
 ## Files and privacy
 

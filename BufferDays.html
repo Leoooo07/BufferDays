@@ -347,11 +347,22 @@ const engine = (() => {
   function fromDueLens(text,p,catchup='') {
     const rows=readRows(text,['as_of','id','customer','due','open_inr']);
     const start=when(p.start), ids=new Set();
-    const names=new Set(p.entries.map(r=>normal(r.label)));
+    // Saved plans store the invoice ID in the "ID · Customer" label.
+    // A separator in either field makes every prefix a possible ID.
+    const names=new Set(), receiptIds=new Set();
+    for (const entry of p.entries) {
+      const name=normal(entry.label);
+      names.add(name);
+      if (entry.flow!=='in') continue;
+      for (let i=name.indexOf(' · ');i>=0;i=name.indexOf(' · ',i+1)) {
+        receiptIds.add(name.slice(0,i));
+      }
+    }
     const entries=checkRows(rows,r=>{
       const id=normal(r.id);
       if (ids.has(id)) fail('Duplicate invoice ID.');
       ids.add(id);
+      if (receiptIds.has(id)) fail('Invoice '+r.id+' already matches a receipt in the plan. Edit that receipt or exclude this invoice from the export.');
       const label=clean(r.id+' · '+r.customer);
       if (names.has(normal(label))) fail('This invoice label is already in the plan.');
       let due=when(r.due);
