@@ -1,5 +1,11 @@
 # BufferDays
 
+[**Try the live example**](https://leoooo07.github.io/BufferDays/BufferDays.html) · [Test results](https://github.com/Leoooo07/BufferDays/actions/workflows/check.yml)
+
+Try a two-day delay, then three. Watch the date the balance falls below the ₹4,000 reserve.
+
+![Sample view of BufferDays](./preview.jpg)
+
 **How many days can an incoming payment slip before a bill eats into your reserve?** Compare on-time and delayed receipts day by day. The tool checks every delay from 0 to 30 days and shows the first day below your chosen floor.
 
 [**Download BufferDays.html**](https://github.com/Leoooo07/BufferDays/releases/latest/download/BufferDays.html) · [Release notes](https://github.com/Leoooo07/BufferDays/releases/latest) · [Source ZIP](https://github.com/Leoooo07/BufferDays/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/BufferDays/issues/new?template=feedback.yml)
