@@ -18,6 +18,15 @@ Try a two-day delay, then three. Watch the date the balance falls below the ₹4
 
 If clients pay in instalments, use [DueLens](https://github.com/Leoooo07/DueLens) to list the balances still open. Import only those balances so you do not count money already received. [Explore all six tools](https://leoooo07.github.io/Leoooo07/) · [GitHub profile](https://github.com/Leoooo07).
 
+## When payroll and a receipt coincide
+
+[Open the payroll example](https://leoooo07.github.io/BufferDays/BufferDays.html#payroll-2) or choose a delay in the [portfolio case](https://leoooo07.github.io/Leoooo07/#case) and continue here. This fictional plan starts on 1 July with ₹80,000 and a ₹30,000 reserve.
+
+1. At one day of delay, the ₹50,000 receipt arrives on 4 July, ahead of payroll. The lowest balance is ₹70,000.
+2. At two days, inspect 5 July. Payroll takes ₹60,000 out first. Cash drops to ₹20,000 before the receipt restores it to ₹70,000. The daily CSV shows a ₹10,000 reserve gap despite the same closing balance.
+
+Only the example delay travels in the link. **Load example** returns to the standard ₹4,000 reserve case.
+
 ## Build a plan
 
 Choose **Start fresh**. Enter the balance immediately before the first day, a non-negative reserve and a 14, 30, 60 or 90 day forecast. Choose **Apply settings**. Add income and bills individually with **Add entry** or import a CSV. Mark only uncertain income as flexible.

@@ -149,3 +149,36 @@ test('check income labels even when IDs contain a separator, without matching un
   assert.equal(lib.fromDueLens(invoices(['A · 01','New name',100]),p).length,1);
   assert.throws(()=>lib.fromDueLens(invoices(['A · 01','Studio',120]),p),/label is already/);
 });
+
+test('payroll example preserves every delay offered by the portfolio',()=>{
+  for (let delay=0; delay<=7; delay++) {
+    const p=lib.payrollCase('#payroll-'+delay);
+    const {stress,safe}=analyse(p);
+    assert.equal(p.delay,delay);
+    assert.equal(safe,1);
+    assert.equal(stress.days[2+delay].income,5000000);
+    assert.equal(stress.days[4].out,6000000);
+    assert.equal(stress.low,delay<2?7000000:2000000);
+    assert.equal(stress.first,delay<2?-1:4);
+    assert.equal(stress.gap,delay<2?0:1000000);
+    assert.equal(stress.days.at(-1).close,7000000);
+  }
+});
+
+test('same-day payroll shortfall survives plan restore and daily CSV export',()=>{
+  const p=JSON.parse(JSON.stringify(lib.payrollCase('#payroll-2')));
+  const {stress,events}=analyse(p);
+  assert.equal(stress.below,1);
+  assert.equal(stress.days[4].close,7000000);
+  assert.deepEqual(Array.from(events[4],e=>e.label),['Payroll','Client invoice']);
+  assert.match(lib.daily(p).split('\n')[5],/^"2026-07-05",2,30000,70000,50000,60000,20000,70000,10000\r?$/);
+});
+
+test('only the eight fixed payroll links select a separate fictional plan',()=>{
+  for(const key of ['','#case','#payroll-8','#payroll-01','#payroll--1','#payroll-1&opening=123','#payroll-1.5'])
+    assert.equal(lib.payrollCase(key),null);
+  const p=lib.payrollCase('#payroll-1');
+  p.entries.length=0;
+  assert.equal(lib.payrollCase('#payroll-1').entries.length,2);
+  assert.equal(sample.opening,'18000');
+});

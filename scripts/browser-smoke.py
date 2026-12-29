@@ -43,3 +43,28 @@ for width in (360, 768, 1366):
             detail = result.stdout.partition('data-failure="')[2].split('"')[0]
             raise SystemExit(f'{APP} {width}px failed. {detail} {result.stderr[-300:]}')
         print(APP,width,'OK')
+
+# Exercise a real file fragment. A srcdoc iframe has its own about:srcdoc URL.
+with tempfile.TemporaryDirectory() as tmp:
+    file = Path(tmp)/'payroll.html'
+    file.write_text(source + """
+<script>
+window.addEventListener('load', () => {
+  const get = id => document.getElementById(id);
+  if (get('mode').textContent !== 'Payroll example' || get('delay').value !== '2' ||
+      !get('message').textContent.includes('First below reserve on 5 Jul') ||
+      !get('stats').textContent.includes('10,000.00')) return;
+  get('delay').value = '1';
+  get('delay').dispatchEvent(new Event('input',{bubbles:true}));
+  if (get('message').textContent.includes('reserve holds') &&
+      document.documentElement.scrollWidth <= innerWidth + 1)
+    document.body.dataset.payroll = 'passed';
+});
+</script>""", encoding='utf-8')
+    result = subprocess.run([browser, '--headless', '--disable-gpu', '--no-first-run',
+        '--disable-background-networking', '--user-data-dir='+tmp+'/profile',
+        '--window-size=900,900', '--virtual-time-budget=1200', '--dump-dom',
+        file.as_uri()+'#payroll-2'], capture_output=True, text=True, timeout=40)
+    if result.returncode or 'data-payroll="passed"' not in result.stdout:
+        raise SystemExit('Expected a 5 July reserve gap at two days and none at one day.')
+    print(APP, 'payroll link and delay comparison OK')

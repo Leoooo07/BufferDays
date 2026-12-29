@@ -278,6 +278,15 @@ const engine = (() => {
     ['2026-07-22','Insurance','out','2100','monthly','no']
   ].map(a=>Object.fromEntries(fields.map((k,i)=>[k,a[i]])))};
 
+  // The portfolio can select a delay, never supply entries or amounts.
+  function payrollCase(hash) {
+    if (!/^#payroll-[0-7]$/.test(hash)) return null;
+    return {start:'2026-07-01', opening:'80000', reserve:'30000', horizon:14, delay:Number(hash.at(-1)), entries:[
+      {date:'2026-07-03',label:'Client invoice',flow:'in',amount:'50000',repeat:'once',flexible:'yes'},
+      {date:'2026-07-05',label:'Payroll',flow:'out',amount:'60000',repeat:'once',flexible:'no'}
+    ]};
+  }
+
   // Anchor every monthly occurrence to the original day, including month ends.
   function dates(first,repeat,start,end) {
     if (repeat==='once') return first>=start && first<=end ? [first] : [];
@@ -376,7 +385,7 @@ const engine = (() => {
     if (!entries.length) fail('No invoices found. Use the Invoices view.');
     return entries;
   }
-  return {fromDueLens,sample,analyse,importCSV,daily,fields,encodeCSV,iso,when,dates};
+  return {fromDueLens,sample,payrollCase,analyse,importCSV,daily,fields,encodeCSV,iso,when,dates};
 })();
 </script>
 <script>
@@ -473,7 +482,7 @@ function paginate(items,format,empty) {
 $('prev').onclick=()=>{page--;list();};
 $('next').onclick=()=>{page++;list();};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-function replaceOK(){return mode==='Example data'||!model.entries.length||confirm('Replace this session? Save a plan file first if you need a copy.');}
+function replaceOK(){return mode==='Example data'||mode==='Payroll example'||!model.entries.length||confirm('Replace this session? Save a plan file first if you need a copy.');}
 $('blank').onclick=()=>{if(replaceOK())commit(blank(),'My data');};
 $('sample').onclick=()=>{if(replaceOK())commit(structuredClone(engine.sample),'Example data');};
 $('save').onclick=()=>save('plan.json',JSON.stringify({app:appName,version:1,plan:model},null,2),'application/json');
@@ -624,5 +633,8 @@ function refresh(e){
 $('settings').onsubmit=refresh;
 $('delay').oninput=refresh;
 
-commit(structuredClone(engine.sample),'Example data');
+// Read the fragment only on startup so changing the URL cannot discard edits.
+const payroll=engine.payrollCase(location.hash);
+if (payroll) commit(payroll,'Payroll example');
+else commit(structuredClone(engine.sample),'Example data');
 </script></body></html>
