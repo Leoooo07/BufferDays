@@ -46,9 +46,21 @@ date,label,flow,amount,repeat,flexible
 
 ## Bring receivables from DueLens
 
-In [DueLens](https://github.com/Leoooo07/DueLens), export the **Invoices** view. Filter out balances already collected. In BufferDays, start a plan on or after the snapshot date. Choose **Import → DueLens · append invoices**. Specify a possible collection date for invoices due before the plan starts.
+In [DueLens](https://github.com/Leoooo07/DueLens), export the **Invoices** view. Filter out balances already collected. In BufferDays, start a plan on or after the snapshot date. Choose **Import → DueLens · append invoices**.
 
-Each row becomes one flexible receipt. The collection date is an assumption. Stress-test several dates.
+You can add an optional `expected_date` column to the exported CSV. Each date must be on or after the plan start. A blank or missing column uses the invoice due date. For a due date before the plan starts, enter a fallback date in the import window. Every receipt is flexible, so the delay slider shifts it from its scheduled date.
+
+### Will both customers pay before payroll?
+
+Choose **Start fresh**. Set the start to 1 July 2026, opening cash to ₹80,000, reserve to ₹30,000 and delay to zero. Apply settings and add a one-time ₹60,000 bill for 5 July. Paste these fictional rows into the DueLens import.
+
+```csv
+as_of,id,customer,due,open_inr,expected_date
+2026-06-30,A,Kite,2026-06-21,5000,2026-07-03
+2026-06-30,B,Fern,2026-06-25,45000,2026-07-06
+```
+
+Choose **Review import**. The preview shows up to four receipts in date order and a **₹5,000 reserve gap on 5 July** for the whole plan. Cancel, change Fern’s date to 3 July and review again. The gap drops to zero. Both plans close 6 July at ₹70,000. Confirm only the scenario you want to keep.
 
 **Updating an invoice?** Suppose `IN-216 · North Kite` is already in your plan for ₹24,200. A later export shows ₹14,200 under North Kite Studio. BufferDays stops the entire import and keeps ₹24,200 in the plan. Use **Edit** to change the existing receipt to ₹14,200, then import only the new invoices.
 

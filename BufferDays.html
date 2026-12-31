@@ -136,7 +136,7 @@ footer{font-size:12px;color:var(--dim);margin-top:18px}
 <div class="row"><h2 id="importTitle">Import data</h2><button data-close>Cancel</button></div>
 <p class="gap">A saved JSON plan restores all settings. A standard BufferDays CSV replaces the entries and keeps the start, opening balance, reserve and delay settings. Check the settings first. To append, start fresh or load your own plan.</p>
 <label class="gap">Source<select id="format"><option value="replace">BufferDays CSV or saved plan · replace</option><option value="append">DueLens · append invoices</option></select></label>
-<div id="bridge" class="hint gap" hidden>Use the detailed Invoices export. Each invoice becomes flexible income. Choose a possible date for invoices due before the plan starts. Never include cash already in your opening balance.<label class="gap">Collection date for older invoices<input type="date" id="catchup"></label></div>
+<div id="bridge" class="hint gap" hidden>Use the Invoices export. Add an optional <b>expected_date</b> column to set individual collection dates. A blank uses the due date or, for older invoices, the date below. Each receipt is flexible. Exclude cash already in your opening balance.<label class="gap">Fallback date for older invoices<input type="date" id="catchup"></label></div>
 <button class="quiet" id="template">Download example CSV ↓</button>
 <label class="gap">Choose a CSV or plan file<input type="file" id="file" accept=".csv,.json"></label>
 <label class="gap">Or paste CSV with headers<textarea rows="5" id="source" autocomplete="off" spellcheck="false"></textarea></label>
@@ -354,7 +354,7 @@ const engine = (() => {
   }
   // Append dated receivables only. A user must explicitly re-date past-due invoices.
   function fromDueLens(text,p,catchup='') {
-    const rows=readRows(text,['as_of','id','customer','due','open_inr']);
+    const rows=readRows(text,['as_of','id','customer','due','open_inr','expected_date'],['expected_date']);
     const start=when(p.start), ids=new Set();
     // Saved plans store the invoice ID in the "ID · Customer" label.
     // A separator in either field makes every prefix a possible ID.
@@ -376,7 +376,12 @@ const engine = (() => {
       if (names.has(normal(label))) fail('This invoice label is already in the plan.');
       let due=when(r.due);
       if (when(r.as_of)>start) fail('Set the plan start on or after the invoice snapshot.');
-      if (due<start) {
+      if (r.expected_date) {
+        const expected=day(r.expected_date);
+        if (expected===null || expected<start || expected>day('9998-12-31'))
+          fail('Use a valid expected_date on or after the plan start and before 9999.');
+        due=expected;
+      } else if (due<start) {
         if (!catchup || when(catchup)<start) fail('Set a possible collection date for older invoices.');
         due=when(catchup);
       }
@@ -502,20 +507,33 @@ $('upload').onclick=()=>{
 $('template').onclick=()=>save('example.csv',engine.encodeCSV([engine.fields,...engine.sample.entries.map(r=>engine.fields.map(k=>r[k]))]));
 $('file').onchange=()=>{if($('file').files.length)$('source').value='';};
 $('source').oninput=()=>{if($('source').value)$('file').value='';};
+function reviewReceipts(plan,count) {
+  const {entries,base,stress}=engine.analyse(plan);
+  const added=entries.slice(-count).sort((a,b)=>a.first-b.first);
+  const total=added.reduce((sum,r)=>sum+r.amount,0);
+  const lines=['Append '+count+' flexible receipt'+(count===1?'':'s')+' totalling '+money(total)+'? Check for overlaps.',
+    'Scheduled before delays'+(count>4?' (first 4 shown)':'')];
+  for (const r of added.slice(0,4)) lines.push(engine.iso(r.first)+' · '+money(r.amount));
+  const outside=added.filter(r=>!r.occurrences).length;
+  if (outside) lines.push(outside+' outside the forecast before delays.');
+  lines.push('Whole plan reserve gap on schedule · '+money(base.gap));
+  if (base.first>=0) lines.push('First shortfall on '+base.days[base.first].date);
+  if (plan.delay) lines.push('Gap with '+plan.delay+'d delay · '+money(stress.gap));
+  return confirm(lines.join('\n'));
+}
 $('load').onclick=async()=>{
-  const stamp=version; $('load').disabled=true;
+  const stamp=version; $('load').disabled=true; note('loadError','');
   try {
     const f=$('file').files[0];
     if (f && f.size>5000000) throw Error('Choose a file under 5 MB.');
     const s=f?new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()):$('source').value;
-    if (stamp!==version || !$('importer').open) return;
+    if (stamp!==version || !$('importer').open || f!==$('file').files[0]) return;
     let next;
     if ($('format').value==='append') {
       if (mode!=='My data') throw Error('Start fresh or load your own plan before appending.');
-      const add=engine.fromDueLens ? engine.fromDueLens(s,model,$('catchup').value) : engine.fromStatement(s,model);
+      const add=engine.fromDueLens(s,model,$('catchup').value);
       const nextPlan={...model,entries:model.entries.concat(add)};
-      engine.analyse(nextPlan);
-      if (confirm('Append '+add.length+(engine.fromDueLens?' flexible receipts':' unlinked credits')+' to this plan? Check for overlapping imports first.')){
+      if (reviewReceipts(nextPlan,add.length)){
         commit(nextPlan,'My data');$('importer').close();
       }
       return;

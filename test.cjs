@@ -182,3 +182,48 @@ test('only the eight fixed payroll links select a separate fictional plan',()=>{
   assert.equal(lib.payrollCase('#payroll-1').entries.length,2);
   assert.equal(sample.opening,'18000');
 });
+
+const scheduled = (...rows) => encodeCSV([
+  ['as_of','id','customer','due','open_inr','expected_date'],
+  ...rows.map(([id,amount,date,due='2026-06-21'])=>['2026-06-30',id,'Kite',due,amount,date])
+]);
+test('individual collection dates reveal a payroll gap even with the same closing cash',()=>{
+  const p=lib.payrollCase('#payroll-0');
+  p.entries=p.entries.filter(r=>r.flow==='out');
+  const forecast=date=>{
+    const add=lib.fromDueLens(scheduled(['A',5000,'03/07/2026'],['B',45000,date]),p,'2026-07-03');
+    return analyse({...p,entries:p.entries.concat(add)}).base;
+  };
+  const early=forecast('2026-07-03'), late=forecast('2026-07-06');
+  assert.equal(early.gap,0);
+  assert.equal(late.gap,500000);
+  assert.equal(late.days[late.first].date,'2026-07-05');
+  assert.equal(late.days[5].close,7000000);
+  assert.equal(early.days[5].close,late.days[5].close);
+  assert.equal(p.entries.length,1);
+});
+test('blank expected dates use the previous fallback rules and explicit dates override due dates',()=>{
+  const p=example();
+  const csv=scheduled(['A',1,''],['B',2,'','2026-07-05'],['C',3,'2026-07-10','2026-07-06']);
+  assert.throws(()=>lib.fromDueLens(csv,p),/collection date/);
+  assert.deepEqual(Array.from(lib.fromDueLens(csv,p,'2026-07-04'),x=>x.date),
+    ['2026-07-04','2026-07-05','2026-07-10']);
+});
+test('an invalid or pre-plan expected date fails the entire batch even with a fallback',()=>{
+  const p=example(), before=JSON.stringify(p);
+  for (const bad of ['2026-06-30','31/06/2026','next week']) {
+    assert.throws(()=>lib.fromDueLens(scheduled(['A',1,''],['B',2,bad]),p,'2026-07-04'),/Row 2 .*expected_date/);
+  }
+  assert.equal(JSON.stringify(p),before);
+});
+test('dated overdue invoices need no fallback and still obey delay, window and duplicate checks',()=>{
+  const p={...example(),entries:[],delay:1,horizon:14};
+  const csv=scheduled(['A',0.31,'2026-07-01'],['B',20,'2026-07-14'],['C',19,'2026-07-15']);
+  p.entries=lib.fromDueLens(csv,p);
+  const {stress,base}=analyse(p);
+  assert.equal(base.days[0].income,31);
+  assert.equal(stress.days[1].income,31);
+  assert.equal(stress.deferred,2000);
+  assert.equal(base.days.reduce((n,x)=>n+x.income,0),2031);
+  assert.throws(()=>lib.fromDueLens(csv,p),/already/);
+});
