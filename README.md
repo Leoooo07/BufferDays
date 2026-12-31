@@ -1,6 +1,6 @@
 # BufferDays
 
-[**Try the live example**](https://leoooo07.github.io/BufferDays/BufferDays.html) · [Test results](https://github.com/Leoooo07/BufferDays/actions/workflows/check.yml)
+[**Try the live example**](https://hemantlabs.github.io/BufferDays/BufferDays.html) · [Test results](https://github.com/hemantlabs/BufferDays/actions/workflows/check.yml)
 
 Try a two-day delay, then three. Watch the date the balance falls below the ₹4,000 reserve.
 
@@ -8,11 +8,11 @@ Try a two-day delay, then three. Watch the date the balance falls below the ₹4
 
 **How many days can an incoming payment slip before a bill eats into your reserve?** Compare on-time and delayed receipts day by day. The tool checks every delay from 0 to 30 days and shows the first day below your chosen floor.
 
-[**Download BufferDays.html**](https://github.com/Leoooo07/BufferDays/releases/latest/download/BufferDays.html) · [Release notes](https://github.com/Leoooo07/BufferDays/releases/latest) · [Source ZIP](https://github.com/Leoooo07/BufferDays/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/BufferDays/issues/new?template=feedback.yml)
+[**Download BufferDays.html**](https://github.com/hemantlabs/BufferDays/releases/latest/download/BufferDays.html) · [Release notes](https://github.com/hemantlabs/BufferDays/releases/latest) · [Source ZIP](https://github.com/hemantlabs/BufferDays/archive/refs/heads/main.zip) · [Give feedback](https://github.com/hemantlabs/BufferDays/issues/new?template=feedback.yml)
 
 ## Time a purchase
 
-[Try the purchase calendar](https://leoooo07.github.io/BufferDays/BufferDays.html#purchase). Enter a one-time expense to compare the earliest feasible date with and without delayed income. Each candidate must protect the reserve on every forecast day. Bills and the purchase clear before income. Existing shortfalls block the result. Dates beyond the forecast are outside the calculation.
+[Try the purchase calendar](https://hemantlabs.github.io/BufferDays/BufferDays.html#purchase). Enter a one-time expense to compare the earliest feasible date with and without delayed income. Each candidate must protect the reserve on every forecast day. Bills and the purchase clear before income. Existing shortfalls block the result. Dates beyond the forecast are outside the calculation.
 
 ## Try the example
 
@@ -20,11 +20,11 @@ Try a two-day delay, then three. Watch the date the balance falls below the ₹4
 2. At a seven-day delay, the client invoice arrives on 11 July. The reserve first breaks on 7 July. The lowest balance is **−₹200** on 9 July, so the gap to the reserve is **₹4,200**.
 3. Set **Income delay** to two days. The invoice arrives on 6 July, before the loan instalment. At three days, both fall on 7 July and the bill clears first. Use **Explore a day** to see the movements.
 
-If clients pay in instalments, use [DueLens](https://github.com/Leoooo07/DueLens) to list the balances still open. Import only those balances so you do not count money already received. [Explore all six tools](https://leoooo07.github.io/Leoooo07/) · [GitHub profile](https://github.com/Leoooo07).
+If clients pay in instalments, use [DueLens](https://github.com/hemantlabs/DueLens) to list the balances still open. Import only those balances so you do not count money already received. [Explore all six tools](https://hemantlabs.github.io/hemantlabs/) · [GitHub profile](https://github.com/hemantlabs).
 
 ## When payroll and a receipt coincide
 
-[Open the payroll example](https://leoooo07.github.io/BufferDays/BufferDays.html#payroll-2) or choose a delay in the [portfolio case](https://leoooo07.github.io/Leoooo07/#case) and continue here. This fictional plan starts on 1 July with ₹80,000 and a ₹30,000 reserve.
+[Open the payroll example](https://hemantlabs.github.io/BufferDays/BufferDays.html#payroll-2) or choose a delay in the [portfolio case](https://hemantlabs.github.io/hemantlabs/#case) and continue here. This fictional plan starts on 1 July with ₹80,000 and a ₹30,000 reserve.
 
 1. At one day of delay, the ₹50,000 receipt arrives on 4 July, ahead of payroll. The lowest balance is ₹70,000.
 2. At two days, inspect 5 July. Payroll takes ₹60,000 out first. Cash drops to ₹20,000 before the receipt restores it to ₹70,000. The daily CSV shows a ₹10,000 reserve gap despite the same closing balance.
@@ -50,7 +50,7 @@ date,label,flow,amount,repeat,flexible
 
 ## Bring receivables from DueLens
 
-In [DueLens](https://github.com/Leoooo07/DueLens), export the **Invoices** view. Filter out balances already collected. In BufferDays, start a plan on or after the snapshot date. Choose **Import → DueLens · append invoices**.
+In [DueLens](https://github.com/hemantlabs/DueLens), export the **Invoices** view. Filter out balances already collected. In BufferDays, start a plan on or after the snapshot date. Choose **Import → DueLens · append invoices**.
 
 You can add an optional `expected_date` column to the exported CSV. Each date must be on or after the plan start. A blank or missing column uses the invoice due date. For a due date before the plan starts, enter a fallback date in the import window. Every receipt is flexible, so the delay slider shifts it from its scheduled date.
 
@@ -80,4 +80,4 @@ Use a UTF-8 comma-separated file with headers, up to 5 MB and 2,000 total entrie
 
 Run `node --test test.cjs` with Node.js 24 or newer in the extracted folder. There are no packages to install. [Contribution guide](./CONTRIBUTING.md) · [MIT license](./LICENSE)
 
-The CSV, INR and calendar helpers are adapted from [StatementCheck](https://github.com/Leoooo07/StatementCheck). Development and testing included AI assistance. All examples are fictional.
+The CSV, INR and calendar helpers are adapted from [StatementCheck](https://github.com/hemantlabs/StatementCheck). Development and testing included AI assistance. All examples are fictional.

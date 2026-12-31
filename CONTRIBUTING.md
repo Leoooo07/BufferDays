@@ -4,7 +4,7 @@ Try the built-in case before submitting a change. Move the income delay from two
 
 ## Report a result
 
-Use the [feedback form](https://github.com/Leoooo07/BufferDays/issues/new?template=feedback.yml) and include the smallest fictional example, your settings, the expected result and what you saw. Issues, comments, commits and pull requests are public. Never share real records, plan files, credentials, private file paths or account screenshots.
+Use the [feedback form](https://github.com/hemantlabs/BufferDays/issues/new?template=feedback.yml) and include the smallest fictional example, your settings, the expected result and what you saw. Issues, comments, commits and pull requests are public. Never share real records, plan files, credentials, private file paths or account screenshots.
 
 ## Test a change
 
