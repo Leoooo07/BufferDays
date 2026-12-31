@@ -10,6 +10,10 @@ Try a two-day delay, then three. Watch the date the balance falls below the ₹4
 
 [**Download BufferDays.html**](https://github.com/Leoooo07/BufferDays/releases/latest/download/BufferDays.html) · [Release notes](https://github.com/Leoooo07/BufferDays/releases/latest) · [Source ZIP](https://github.com/Leoooo07/BufferDays/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/BufferDays/issues/new?template=feedback.yml)
 
+## Time a purchase
+
+[Try the purchase calendar](https://leoooo07.github.io/BufferDays/BufferDays.html#purchase). Enter a one-time expense to compare the earliest feasible date with and without delayed income. Each candidate must protect the reserve on every forecast day. Bills and the purchase clear before income. Existing shortfalls block the result. Dates beyond the forecast are outside the calculation.
+
 ## Try the example
 
 1. Open the downloaded HTML file in a desktop browser. The sample starts on 1 July 2026 with ₹18,000 and a ₹4,000 reserve.

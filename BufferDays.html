@@ -89,6 +89,11 @@ footer{font-size:12px;color:var(--dim);margin-top:18px}
 <div class="tools"><span class="tag" id="mode"></span><button id="export">Export daily CSV ↓</button></div></div>
 <p id="error" role="alert"></p>
 <div class="stats" id="stats" aria-live="polite"></div>
+<section id="purchase" class="gap" style="background:var(--pale);padding:16px;border-radius:14px">
+<h2>When can I afford it?</h2>
+<label>One-time purchase (INR)<input id="costTrial" inputmode="decimal" value="5000"></label>
+<p class="hint">Paid before same-day income. Protects the reserve through the forecast end. Your plan stays unchanged.</p>
+<div id="timing" aria-live="polite"></div></section>
 <div class="cols">
 <section class="panel settings">
 <h2>Scenario</h2>
@@ -390,7 +395,17 @@ const engine = (() => {
     if (!entries.length) fail('No invoices found. Use the Invoices view.');
     return entries;
   }
-  return {fromDueLens,sample,payrollCase,analyse,importCSV,daily,fields,encodeCSV,iso,when,dates};
+  // A purchase before receipts lowers every subsequent daily trough.
+  function purchase(plan,reserve,amount) {
+    let lowest=Infinity, limit, earliest=null;
+    for(let i=plan.days.length-1;i>=0;i--){
+      const d=plan.days[i];
+      if(d.trough<=lowest){lowest=d.trough;limit=d.date;}
+      if(lowest-reserve>=amount)earliest={date:d.date,limit,room:lowest-reserve};
+    }
+    return plan.gap?null:earliest;
+  }
+  return {purchase,paise,fromDueLens,sample,payrollCase,analyse,importCSV,daily,fields,encodeCSV,iso,when,dates};
 })();
 </script>
 <script>
@@ -627,7 +642,22 @@ $('chart').onclick=e=>{
 };
 $('cursor').oninput=graph;
 window.addEventListener('resize',()=>{if(data)graph();});
+function timing(){
+  const amount=engine.paise($('costTrial').value.trim());
+  const target=$('timing');
+  target.replaceChildren();
+  if(!amount){target.append(el('p','Enter a positive INR amount.'));return;}
+  for(const [name,plan] of [['On time',data.base],['With delay',data.stress]]){
+    const result=engine.purchase(plan,data.reserve,amount);
+    const verdict=plan.gap?'Existing reserve gap of '+money(plan.gap)+' must be resolved first.':
+      result?'Earliest '+result.date+' · '+money(result.room-amount)+' spare at the tightest point on '+result.limit:
+      'No safe date in this forecast.';
+    target.append(el('p',name+' · '+verdict));
+  }
+}
+$('costTrial').oninput=timing;
 function render(){
+  timing();
   for(const k of ['start','opening','reserve','delay','horizon']) $(k).value=model[k];
   const {stress:s,safe,movable,base}=data;
   note('lag',model.delay+(model.delay===1?' day':' days'));

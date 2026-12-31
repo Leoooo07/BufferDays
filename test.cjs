@@ -227,3 +227,14 @@ test('dated overdue invoices need no fallback and still obey delay, window and d
   assert.equal(base.days.reduce((n,x)=>n+x.income,0),2031);
   assert.throws(()=>lib.fromDueLens(csv,p),/already/);
 });
+
+test('purchase calendar agrees with an independent day-by-day deduction',()=>{
+ for(let delay=0;delay<=30;delay++){
+  const p=example();p.delay=delay;
+  const {stress,reserve}=analyse(p);
+  for(const amount of [1,500000,1000000,5000000]){
+   const first=stress.days.find((_,i)=>stress.days.every((d,j)=>d.trough-(j>=i?amount:0)>=reserve));
+   assert.equal(lib.purchase(stress,reserve,amount)?.date,first?.date);
+  }
+ }
+});
